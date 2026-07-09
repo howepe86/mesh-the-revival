@@ -32,3 +32,6 @@ pnpm-debug.*
 # IDE
 .idea/
 .vscode/
+
+# Local tooling binaries
+scripts/bin/gh

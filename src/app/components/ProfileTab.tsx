@@ -5,6 +5,7 @@ import { EditProfile } from './EditProfile';
 import { EditPhotos } from './EditPhotos';
 import { SettingsScreen } from './SettingsScreen';
 import { ProfileDetailView, ProfileData } from './ProfileDetailView';
+import type { UserProfile } from '../types';
 import carsonImg1 from "figma:asset/c9d5ca1ba317024a568b7e674e84f81f54abbf0b.png";
 import carsonImg2 from "figma:asset/e0657c0491280ffd25907b024249eb3c54c7c10a.png";
 import carsonImg3 from "figma:asset/75119a77ce63ed2531919f7dd8f663cf0abf03d7.png";
@@ -16,41 +17,8 @@ import spotifyLogo from "figma:asset/cf9b5ea674999eb3f80eb0d93d0fd2183c214c9a.pn
 import stravaLogo from "figma:asset/2610ed2303e4cdb7eff3d602e2bc52588b8da361.png";
 
 interface ProfileTabProps {
-  profile: {
-    name: string;
-    firstName: string;
-    username: string;
-    age: number;
-    birthday: string;
-    gender: string;
-    location: string;
-    hometown: string;
-    occupation: string;
-    school: string;
-    organization: string;
-    verified: boolean;
-    mainImage: string;
-    gallery: string[];
-    interests: string[];
-    favoriteActivities: string[];
-    recentActivity: string;
-    groupAffiliations: string[];
-    mutualConnections: number;
-    spotifyLink: string;
-    instagramHandle: string;
-    linkedApps: {
-      beli: boolean;
-      instagram: boolean;
-      tiktok: boolean;
-      strava: boolean;
-      bereal: boolean;
-      linkedin: boolean;
-      venmo: boolean;
-      snapchat: boolean;
-      spotify: boolean;
-    };
-  };
-  setProfile: React.Dispatch<React.SetStateAction<ProfileTabProps['profile']>>;
+  profile: UserProfile;
+  setProfile: React.Dispatch<React.SetStateAction<UserProfile>>;
 }
 
 export function ProfileTab({ profile, setProfile }: ProfileTabProps) {
@@ -142,7 +110,7 @@ export function ProfileTab({ profile, setProfile }: ProfileTabProps) {
 
   return (
     <>
-      <div className="flex flex-col h-full bg-[#F9FAFB] overflow-y-auto scrollbar-hide pb-24">
+      <div className="flex flex-col h-full bg-[#F9FAFB] overflow-y-auto scrollbar-hide pb-6">
         {/* Header Section with Avatar */}
         <div className="relative pt-8 pb-3 px-4 bg-white">
           {/* Subtle gradient background */}

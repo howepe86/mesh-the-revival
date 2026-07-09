@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Search, ArrowRight, ChevronDown, Mic } from 'lucide-react';
 import { GroupMessaging } from './GroupMessaging';
 import { GroupAvatar } from './GroupAvatar';
 import { UserGroup } from './GroupSelector';
+import { MeshedChat } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   DropdownMenu,
@@ -11,28 +12,16 @@ import {
   DropdownMenuTrigger,
 } from './ui/dropdown-menu';
 
-interface MeshedChat {
-  id: string;
-  name: string;
-  lastMessage: string;
-  time: string;
-  unread: number;
-  members: string[];
-  meshedDate: string;
-  meshedWith: {
-    groupName: string;
-    members: string[];
-  };
-  status: 'active' | 'archived';
-}
-
 interface ChatTabProps {
   userGroups: UserGroup[];
   onLeaveGroup: (groupName: string) => void;
   userAvatar: string;
+  /** Lifted chat state (from App). Falls back to local state if omitted. */
+  meshedChats?: MeshedChat[];
+  setMeshedChats?: Dispatch<SetStateAction<MeshedChat[]>>;
 }
 
-const INITIAL_MESHED_CHATS: MeshedChat[] = [
+export const INITIAL_MESHED_CHATS: MeshedChat[] = [
   {
     id: 'manhattan-brooklyn-mesh',
     name: 'The Manhattan Project × Brooklyn Night Owls',
@@ -168,9 +157,17 @@ const INITIAL_MESHED_CHATS: MeshedChat[] = [
   },
 ];
 
-export function ChatTab({ userGroups, onLeaveGroup, userAvatar }: ChatTabProps) {
+export function ChatTab({
+  userGroups,
+  onLeaveGroup,
+  userAvatar,
+  meshedChats: meshedChatsProp,
+  setMeshedChats: setMeshedChatsProp,
+}: ChatTabProps) {
   const [selectedChat, setSelectedChat] = useState<string | null>(null);
-  const [meshedChats, setMeshedChats] = useState<MeshedChat[]>(INITIAL_MESHED_CHATS);
+  const [localMeshedChats, setLocalMeshedChats] = useState<MeshedChat[]>(INITIAL_MESHED_CHATS);
+  const meshedChats = meshedChatsProp ?? localMeshedChats;
+  const setMeshedChats = setMeshedChatsProp ?? setLocalMeshedChats;
   const [searchQuery, setSearchQuery] = useState('');
   const [filterView, setFilterView] = useState<'active' | 'archived' | 'unread'>('active');
 
@@ -252,7 +249,7 @@ export function ChatTab({ userGroups, onLeaveGroup, userAvatar }: ChatTabProps) 
       </div>
 
       {/* Content Area */}
-      <div className="flex-1 overflow-y-auto scrollbar-hide pb-24">
+      <div className="flex-1 overflow-y-auto scrollbar-hide pb-6">
         <AnimatePresence mode="wait">
           {filteredChats.length > 0 ? (
             <motion.div

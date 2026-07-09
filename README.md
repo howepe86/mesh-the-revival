@@ -34,6 +34,9 @@ A mobile-first social networking app built with React, TypeScript, and Tailwind 
 - **Build Tool**: Vite
 - **Icons**: Lucide React
 - **Animations**: Motion (formerly Framer Motion)
+- **Persistence**: `localStorage` (via a repository seam)
+- **Database (optional)**: Supabase (`@supabase/supabase-js`) — env-gated
+- **Deployment**: Static SPA / Vercel (`vercel.json`)
 - **Package Manager**: pnpm
 
 ## Project Structure
@@ -94,6 +97,58 @@ mesh-app/
    ```bash
    pnpm build
    ```
+
+5. **Preview the production build**:
+   ```bash
+   pnpm preview
+   ```
+
+## Data & Persistence
+
+The app is a **frontend demo**, but it's structured to move onto a real database
+with minimal changes.
+
+- **Discovery data** (groups/profiles you swipe through) is bundled mock data.
+- **Your data** (groups, profile edits, filters, meshed chats, seen groups)
+  **persists across refreshes** via `localStorage`.
+- A **repository layer** (`src/app/lib/repository.ts`) sits between the UI and
+  the data source. Today it uses local storage + mock data; swapping in a real
+  backend means implementing one interface — no component changes.
+
+### Going live with Supabase (optional)
+
+1. Copy `.env.example` → `.env.local` and set:
+   ```
+   VITE_SUPABASE_URL=...
+   VITE_SUPABASE_ANON_KEY=...
+   ```
+2. Apply the schema in `supabase/migrations/0001_init.sql`
+   (`supabase db push` or paste into the SQL Editor).
+3. Implement `SupabaseRepository` in `src/app/lib/repository.ts`.
+
+Full details in [`supabase/README.md`](./supabase/README.md).
+
+## Deployment
+
+The app builds to a static SPA in `dist/` — host it anywhere.
+
+### Vercel (recommended)
+
+`vercel.json` is preconfigured (Vite framework, SPA rewrites, asset caching).
+
+1. Push the repo to GitHub.
+2. Import it in Vercel.
+3. Add any `VITE_*` env vars in **Project Settings → Environment Variables**.
+4. Deploy. Vercel runs `pnpm build` and serves `dist/`.
+
+### Any static host
+
+```bash
+pnpm build      # outputs dist/
+# serve dist/ with SPA fallback (all routes -> index.html)
+```
+
+The app is an installable **PWA** (`public/manifest.webmanifest` + branded icon).
 
 ## Development
 
@@ -220,6 +275,14 @@ getFirstName(profile.name) // "Taylor" instead of "Taylor S."
 
 ## Recent Updates
 
+- ✅ **State now persists across refresh** (groups, profile, filters, meshed chats, seen groups) via a safe `localStorage` layer
+- ✅ **Meshing now creates a real chat** — swiping "Mesh" on Home opens a conversation in the Chats tab with a toast confirmation
+- ✅ **DB-ready data layer** — repository abstraction + env-gated Supabase client + Postgres schema/migration (`supabase/`)
+- ✅ **Centralized domain types** in `src/app/types/`
+- ✅ **App-wide error boundary** with a friendly, on-brand fallback
+- ✅ **Branded launch splash** and `next-themes` provider
+- ✅ **Deployment-ready** — `vercel.json`, PWA manifest + icon, richer meta tags, vendor code-splitting
+- ✅ Fixed the non-functional "Trending with friends" filter
 - ✅ Fixed all celebrity profile images with proper `figma:asset` imports
 - ✅ Separated Groups and Chats into distinct tabs
 - ✅ Removed text labels from bottom navigation for minimalist design

@@ -18,12 +18,14 @@ import trendingIcon from 'figma:asset/8faf5278f9824835970fdab779472a6346840374.p
 
 interface HomeTabProps {
   currentGroupIndex: number;
-  setCurrentGroupIndex: (index: number) => void;
+  setCurrentGroupIndex: React.Dispatch<React.SetStateAction<number>>;
   seenGroupTitles: Set<string>;
-  setSeenGroupTitles: (titles: Set<string>) => void;
+  setSeenGroupTitles: React.Dispatch<React.SetStateAction<Set<string>>>;
   filters: FilterState;
-  setFilters: (filters: FilterState) => void;
+  setFilters: React.Dispatch<React.SetStateAction<FilterState>>;
   userGroups: UserGroup[];
+  /** Called when the user meshes with a discovery group. App creates the chat. */
+  onMesh?: (group: GroupData) => void;
 }
 
 export function HomeTab({ 
@@ -33,7 +35,8 @@ export function HomeTab({
   setSeenGroupTitles,
   filters,
   setFilters,
-  userGroups
+  userGroups,
+  onMesh
 }: HomeTabProps) {
   const [currentMemberIndex, setCurrentMemberIndex] = useState(-1); // -1 = intro card
   const [selectedProfile, setSelectedProfile] = useState<ProfileData | null>(null);
@@ -93,9 +96,14 @@ export function HomeTab({
 
   const displayGroups = filteredGroups.length > 0 ? filteredGroups : mockGroups;
 
+  // "Trending with friends" toggle actually narrows the feed now.
+  const trendingAdjustedGroups = showTrendingOnly
+    ? displayGroups.filter(group => group.trendingWithFriends)
+    : displayGroups;
+
   const unseenGroups = useMemo(() => {
-    return displayGroups.filter(group => !seenGroupTitles.has(group.title));
-  }, [displayGroups, seenGroupTitles]);
+    return trendingAdjustedGroups.filter(group => !seenGroupTitles.has(group.title));
+  }, [trendingAdjustedGroups, seenGroupTitles]);
 
   const groups: GroupData[] = unseenGroups;
   const showEmptyState = unseenGroups.length === 0;
@@ -213,6 +221,9 @@ export function HomeTab({
   const handleMesh = () => {
     if (!isTransitioning && !showMeshAnimation && groups.length > 0 && currentGroup) {
       const animationDuration = 1000;
+      
+      // Notify parent so a meshed chat is created.
+      onMesh?.(currentGroup);
       
       // Show animation immediately
       setIsTransitioning(true);
@@ -870,7 +881,7 @@ export function HomeTab({
         </div>
 
         {/* Action Buttons */}
-        <div className="px-5 pb-[88px] flex-shrink-0 flex gap-3">
+        <div className="px-5 pb-3 flex-shrink-0 flex gap-3">
           <button
             onClick={handleSkip}
             disabled={isTransitioning}

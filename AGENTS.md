@@ -4,7 +4,12 @@
 
 **Mesh** is a mobile-first social connection app prototype exported from **Figma Make**. It helps friend groups discover and connect with other groups — not 1:1 dating. Users browse group profiles, swipe through members, and "Mesh" (match) with other groups to open shared group chats.
 
-This is a **frontend-only demo**. All data is mock/static. There is no backend, auth, database, or real-time messaging.
+This is a **frontend-only demo**. Discovery data is mock/static, but user-owned
+state (your groups, profile, filters, meshed chats, seen groups) now **persists
+across refresh via `localStorage`**. There is a **DB-ready data layer** (a
+repository abstraction with an optional Supabase backend) so it can be wired to a
+real database without touching UI code. There is no live auth or real-time
+messaging yet.
 
 **Demo persona:** Carson Kabance (Product Designer, Chelsea NY). Groups and profiles use celebrity/demo data for presentation.
 
@@ -70,13 +75,32 @@ Lifted state passed to tabs:
 
 ### Data layer
 
-All data is **in-memory mock data**:
+Discovery data is **mock data**; user-owned state is **persisted to
+localStorage** through a repository seam.
 
 - `src/app/data/mockGroups.ts` — discovery groups with `ProfileData` members (large file, many `figma:asset` imports)
 - `src/app/data/events.ts`, `communities.ts`, `groups.ts`, `cities.ts`, `activities.ts`
 - Tab-local initial state in `ChatTab.tsx`, `GroupsTab.tsx`, `App.tsx`
 
-Do not add API calls or assume a backend exists unless explicitly building one.
+**Persistence & DB seam (`src/app/lib/` + `src/app/types/`):**
+
+| File | Role |
+|------|------|
+| `types/index.ts` | Centralized domain types (`UserProfile`, `MeshedChat`, re-exports of `ProfileData`, `GroupData`, `UserGroup`, `FilterState`) |
+| `lib/config.ts` | Env access (`VITE_SUPABASE_*`); picks `activeBackend` (`local` \| `supabase`) |
+| `lib/storage.ts` | Namespaced, versioned, crash-safe `localStorage` wrapper + `StorageKeys` |
+| `lib/usePersistentState.ts` | `useState` drop-in that persists (used for all shared state in `App.tsx`) |
+| `lib/repository.ts` | `MeshRepository` interface + `LocalRepository`; `getRepository()` selects impl by backend |
+| `lib/supabase.ts` | Lazy, env-gated Supabase client (`getSupabase()` → `null` when unconfigured) |
+| `supabase/migrations/0001_init.sql` | Postgres schema (profiles, groups, members, meshes, chats, messages) + RLS |
+
+The app runs 100% on mock + localStorage until `VITE_SUPABASE_URL` /
+`VITE_SUPABASE_ANON_KEY` are set. To go live: implement `SupabaseRepository`
+against the same interface and return it from `getRepository()`. UI code does
+not change. See `supabase/README.md`.
+
+When adding user-owned state, prefer `usePersistentState` in `App.tsx` and read
+through the repository rather than importing mock data directly.
 
 ## Design system
 
@@ -145,6 +169,22 @@ pnpm build    # production build
 
 No test runner or linter is configured. Verify changes manually in the browser.
 
+## Deployment
+
+The app is a static SPA — deploy the `dist/` output anywhere.
+
+- **Vercel (recommended):** `vercel.json` is configured (framework `vite`, SPA
+  rewrites, immutable asset caching). Import the repo and deploy; set any
+  `VITE_*` env vars in the project settings.
+- **Any static host:** run `pnpm build` and serve `dist/`. Ensure SPA fallback
+  (all routes → `index.html`).
+- **PWA:** `public/manifest.webmanifest` + `public/mesh-icon.svg` + meta tags in
+  `index.html` make it installable with a branded icon.
+- **Env:** copy `.env.example` → `.env.local`. All client vars must be `VITE_`
+  prefixed. Supabase vars are optional (app falls back to local data).
+- **Bundle:** vendor libs (motion, radix) are split via `build.rollupOptions`
+  in `vite.config.ts` to keep the main chunk lean.
+
 ## Agent guidelines
 
 ### Do
@@ -160,7 +200,8 @@ No test runner or linter is configured. Verify changes manually in the browser.
 ### Don't
 
 - Remove the Figma asset resolver or Tailwind/React Vite plugins
-- Add a backend, auth, or API layer without explicit request
+- Add ad-hoc `fetch`/API calls in components — go through the repository (`src/app/lib/repository.ts`) instead
+- Stand up live auth or real-time messaging without explicit request
 - Introduce react-router unless refactoring navigation is the task
 - Switch `App.tsx` to a different HomeTab variant without being asked
 - Use last initials in name displays

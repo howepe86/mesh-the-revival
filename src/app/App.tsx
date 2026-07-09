@@ -1,12 +1,22 @@
 import { useState, useEffect } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { toast } from 'sonner@2.0.3';
 import { BottomNav } from './components/BottomNav';
 import { HomeTab } from './components/HomeTab_swipe_redesign';
 import { GroupsTab } from './components/GroupsTab';
-import { ChatTab } from './components/ChatTab';
+import { ChatTab, INITIAL_MESHED_CHATS } from './components/ChatTab';
 import { ProfileTab } from './components/ProfileTab';
-import { FilterState } from './components/FilterBar';
 import { Toaster } from './components/ui/sonner';
-import { UserGroup } from './components/GroupSelector';
+import { BrandSplash } from './components/BrandSplash';
+import type {
+  FilterState,
+  GroupData,
+  MeshedChat,
+  UserGroup,
+  UserProfile,
+} from './types';
+import { usePersistentState, setSerializer } from './lib/usePersistentState';
+import { StorageKeys } from './lib/storage';
 import carsonImg1 from "figma:asset/c9d5ca1ba317024a568b7e674e84f81f54abbf0b.png";
 import carsonImg2 from "figma:asset/e0657c0491280ffd25907b024249eb3c54c7c10a.png";
 import carsonImg3 from "figma:asset/75119a77ce63ed2531919f7dd8f663cf0abf03d7.png";
@@ -57,14 +67,90 @@ const INITIAL_USER_GROUPS: UserGroup[] = [
   },
 ];
 
+const DEFAULT_PROFILE: UserProfile = {
+  name: 'Carson Kabance',
+  firstName: 'Carson',
+  username: '@carsonkabance',
+  age: 23,
+  birthday: 'March 15, 2002',
+  gender: 'Male',
+  location: 'Chelsea, NY',
+  hometown: 'Richmond, VA',
+  occupation: 'Product Designer',
+  school: 'Virginia Tech',
+  organization: 'Guys on 10th',
+  verified: true,
+  mainImage: carsonImg1,
+  gallery: [carsonImg2, carsonImg3, carsonImg4, carsonImg5, carsonImg6],
+  interests: ['Pickleball', 'Night out', 'Coffee', 'Fitness', 'Travel'],
+  favoriteActivities: ['Dinner', 'Rooftop drinks', 'Concerts', 'Sports'],
+  recentActivity: 'Beta party',
+  groupAffiliations: ['Guys on 10th', 'Virginia Tech NYC', 'Chelsea Sports Club'],
+  mutualConnections: 12,
+  spotifyLink: 'Indie Rock Vibes',
+  instagramHandle: '@carson_kabance',
+  linkedApps: {
+    beli: true,
+    instagram: true,
+    tiktok: false,
+    strava: true,
+    bereal: false,
+    linkedin: false,
+    venmo: false,
+    snapchat: false,
+    spotify: false,
+  },
+};
+
+const DEFAULT_FILTERS: FilterState = {
+  location: '',
+  groupSize: [2, 8],
+  interest: [],
+  gender: [],
+  age: [18, 40],
+};
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/(^-|-$)/g, '');
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState('home');
-  const [showLogoDemo, setShowLogoDemo] = useState(false);
-  
-  // Shared state for user groups - accessible across tabs
-  const [userGroups, setUserGroups] = useState<UserGroup[]>(INITIAL_USER_GROUPS);
+  const [showSplash, setShowSplash] = useState(true);
 
-  // Listen for navigation events from child components
+  // Persisted, cross-tab shared state (survives refresh via localStorage).
+  const [userGroups, setUserGroups] = usePersistentState<UserGroup[]>(
+    StorageKeys.userGroups,
+    INITIAL_USER_GROUPS,
+  );
+  const [userProfile, setUserProfile] = usePersistentState<UserProfile>(
+    StorageKeys.userProfile,
+    DEFAULT_PROFILE,
+  );
+  const [meshedChats, setMeshedChats] = usePersistentState<MeshedChat[]>(
+    StorageKeys.meshedChats,
+    INITIAL_MESHED_CHATS,
+  );
+  const [homeCurrentGroupIndex, setHomeCurrentGroupIndex] =
+    usePersistentState<number>(StorageKeys.homeCurrentGroupIndex, 0);
+  const [homeSeenGroupTitles, setHomeSeenGroupTitles] = usePersistentState<
+    Set<string>
+  >(StorageKeys.seenGroupTitles, () => new Set<string>(), setSerializer);
+  const [homeFilters, setHomeFilters] = usePersistentState<FilterState>(
+    StorageKeys.homeFilters,
+    DEFAULT_FILTERS,
+  );
+
+  // Brief branded splash while the app boots / rehydrates.
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 900);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Cross-tab navigation via custom event (dispatched by child components).
   useEffect(() => {
     const handleNavigate = (event: CustomEvent) => {
       setActiveTab(event.detail);
@@ -74,205 +160,72 @@ export default function App() {
       window.removeEventListener('navigateToTab', handleNavigate as EventListener);
     };
   }, []);
-  
-  // Persistent state for HomeTab - survives tab switches
-  const [homeCurrentGroupIndex, setHomeCurrentGroupIndex] = useState(0);
-  const [homeSeenGroupTitles, setHomeSeenGroupTitles] = useState<Set<string>>(new Set());
-  const [homeFilters, setHomeFilters] = useState<FilterState>({
-    location: '',
-    groupSize: [2, 8],
-    interest: [],
-    gender: [],
-    age: [18, 40],
-  });
-
-  // Persistent state for ProfileTab - survives tab switches
-  const [userProfile, setUserProfile] = useState({
-    name: 'Carson Kabance',
-    firstName: 'Carson',
-    username: '@carsonkabance',
-    age: 23,
-    birthday: 'March 15, 2002',
-    gender: 'Male',
-    location: 'Chelsea, NY',
-    hometown: 'Richmond, VA',
-    occupation: 'Product Designer',
-    school: 'Virginia Tech',
-    organization: 'Guys on 10th',
-    verified: true,
-    mainImage: carsonImg1,
-    gallery: [carsonImg2, carsonImg3, carsonImg4, carsonImg5, carsonImg6],
-    interests: ['Pickleball', 'Night out', 'Coffee', 'Fitness', 'Travel'],
-    favoriteActivities: ['Dinner', 'Rooftop drinks', 'Concerts', 'Sports'],
-    recentActivity: 'Beta party',
-    groupAffiliations: ['Guys on 10th', 'Virginia Tech NYC', 'Chelsea Sports Club'],
-    mutualConnections: 12,
-    spotifyLink: 'Indie Rock Vibes',
-    instagramHandle: '@carson_kabance',
-    linkedApps: {
-      beli: true,
-      instagram: true,
-      tiktok: false,
-      strava: true,
-      bereal: false,
-      linkedin: false,
-      venmo: false,
-      snapchat: false,
-      spotify: false,
-    }
-  });
 
   const handleAddUserGroup = (group: UserGroup) => {
-    setUserGroups([group, ...userGroups]);
+    setUserGroups(prev => [group, ...prev]);
   };
 
   const handleRemoveUserGroup = (groupId: string) => {
-    setUserGroups(userGroups.filter(g => g.id !== groupId));
+    setUserGroups(prev => prev.filter(g => g.id !== groupId));
   };
 
   const handleLeaveGroup = (groupName: string) => {
-    const groupToRemove = userGroups.find(g => g.name === groupName);
-    if (groupToRemove) {
-      handleRemoveUserGroup(groupToRemove.id);
-    }
+    setUserGroups(prev => prev.filter(g => g.name !== groupName));
   };
 
-  const handleGoToChat = (groupName: string) => {
+  const handleGoToChat = () => {
     setActiveTab('chat');
   };
 
-  // Logo demo view
-  if (showLogoDemo) {
-    return (
-      <div className="flex flex-col h-screen max-w-md mx-auto bg-white">
-        <div className="flex-1 flex flex-col items-center justify-center gap-8 p-8">
-          {/* Logo - Large */}
-          <div className="flex flex-col items-center gap-3">
-            <svg
-              viewBox="0 0 100 100"
-              className="w-32 h-32"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <circle
-                cx="35"
-                cy="50"
-                r="20"
-                stroke="#6B9D96"
-                strokeWidth="4"
-                fill="none"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="20"
-                stroke="#7FCCC1"
-                strokeWidth="4"
-                fill="none"
-              />
-              <circle
-                cx="65"
-                cy="50"
-                r="20"
-                stroke="#6B9D96"
-                strokeWidth="4"
-                fill="none"
-              />
-            </svg>
-            <h2 className="text-primary">Mesh</h2>
-          </div>
-
-          {/* Logo - Medium */}
-          <div className="flex flex-col items-center gap-2">
-            <svg
-              viewBox="0 0 100 100"
-              className="w-20 h-20"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <circle
-                cx="35"
-                cy="50"
-                r="20"
-                stroke="#6B9D96"
-                strokeWidth="4"
-                fill="none"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="20"
-                stroke="#7FCCC1"
-                strokeWidth="4"
-                fill="none"
-              />
-              <circle
-                cx="65"
-                cy="50"
-                r="20"
-                stroke="#6B9D96"
-                strokeWidth="4"
-                fill="none"
-              />
-            </svg>
-            <span className="text-primary">Mesh</span>
-          </div>
-
-          {/* Logo - Small */}
-          <div className="flex items-center gap-2">
-            <svg
-              viewBox="0 0 100 100"
-              className="w-10 h-10"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <circle
-                cx="35"
-                cy="50"
-                r="20"
-                stroke="#6B9D96"
-                strokeWidth="4"
-                fill="none"
-              />
-              <circle
-                cx="50"
-                cy="50"
-                r="20"
-                stroke="#7FCCC1"
-                strokeWidth="4"
-                fill="none"
-              />
-              <circle
-                cx="65"
-                cy="50"
-                r="20"
-                stroke="#6B9D96"
-                strokeWidth="4"
-                fill="none"
-              />
-            </svg>
-            <span className="text-primary">Mesh</span>
-          </div>
-
-          <button
-            onClick={() => setShowLogoDemo(false)}
-            className="mt-8 px-6 py-3 rounded-full bg-primary text-primary-foreground"
-          >
-            Back to App
-          </button>
-        </div>
-      </div>
+  // Meshing on Home creates a real chat in the Chats tab.
+  const handleMeshGroup = (group: GroupData) => {
+    const primaryGroup = userGroups[0];
+    const alreadyMeshed = meshedChats.some(
+      chat => chat.meshedWith.groupName === group.title,
     );
-  }
+
+    if (!alreadyMeshed) {
+      const newChat: MeshedChat = {
+        id: `${slugify(group.title)}-${Date.now()}`,
+        name: `${primaryGroup?.name ?? 'Your Group'} × ${group.title}`,
+        lastMessage: 'You meshed! Say hi 👋',
+        time: 'now',
+        unread: 1,
+        members: primaryGroup?.members ?? [],
+        meshedDate: new Date().toLocaleDateString('en-US', {
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        }),
+        status: 'active',
+        meshedWith: {
+          groupName: group.title,
+          members: group.profiles
+            .map(profile => profile.images?.[0])
+            .filter((src): src is string => Boolean(src))
+            .slice(0, 6),
+        },
+      };
+      setMeshedChats(prev => [newChat, ...prev]);
+    }
+
+    toast.success(`You meshed with ${group.title}!`, {
+      description: 'A new chat is waiting in the Chats tab.',
+    });
+  };
 
   return (
-    <div className="flex flex-col h-screen max-w-md mx-auto bg-white">
-      {/* Status Bar */}
-
-      {/* Tab Content */}
-      <div className="flex-1 overflow-hidden">
+    <div
+      className="relative flex flex-col h-dvh max-w-md mx-auto bg-white overflow-hidden"
+      style={{ paddingTop: 'env(safe-area-inset-top)' }}
+    >
+      {/* Tab Content — reserve space for the fixed bottom nav + home indicator */}
+      <div
+        className="flex-1 min-h-0 overflow-hidden"
+        style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom))' }}
+      >
         {activeTab === 'home' && (
-          <HomeTab 
+          <HomeTab
             currentGroupIndex={homeCurrentGroupIndex}
             setCurrentGroupIndex={setHomeCurrentGroupIndex}
             seenGroupTitles={homeSeenGroupTitles}
@@ -280,11 +233,12 @@ export default function App() {
             filters={homeFilters}
             setFilters={setHomeFilters}
             userGroups={userGroups}
+            onMesh={handleMeshGroup}
           />
         )}
         {activeTab === 'groups' && (
-          <GroupsTab 
-            userGroups={userGroups} 
+          <GroupsTab
+            userGroups={userGroups}
             onAddUserGroup={handleAddUserGroup}
             onRemoveUserGroup={handleRemoveUserGroup}
             onGoToChat={handleGoToChat}
@@ -292,25 +246,27 @@ export default function App() {
           />
         )}
         {activeTab === 'chat' && (
-          <ChatTab 
+          <ChatTab
             userGroups={userGroups}
             onLeaveGroup={handleLeaveGroup}
             userAvatar={userProfile.mainImage}
+            meshedChats={meshedChats}
+            setMeshedChats={setMeshedChats}
           />
         )}
         {activeTab === 'profile' && (
-          <ProfileTab 
-            profile={userProfile}
-            setProfile={setUserProfile}
-          />
+          <ProfileTab profile={userProfile} setProfile={setUserProfile} />
         )}
       </div>
 
       {/* Bottom Navigation */}
       <BottomNav activeTab={activeTab} onTabChange={setActiveTab} />
-      
+
       {/* Toast Notifications */}
       <Toaster />
+
+      {/* Launch splash */}
+      <AnimatePresence>{showSplash && <BrandSplash />}</AnimatePresence>
     </div>
   );
 }

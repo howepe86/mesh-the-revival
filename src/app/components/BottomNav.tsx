@@ -1,4 +1,4 @@
-import { MessageCircle, User, Home } from 'lucide-react';
+import { MessageCircle, User } from 'lucide-react';
 
 interface BottomNavProps {
   activeTab: string;
@@ -65,33 +65,45 @@ const GroupsIcon = ({ className }: { className?: string }) => {
 
 export function BottomNav({ activeTab, onTabChange }: BottomNavProps) {
   const tabs = [
-    { id: 'home', label: 'Mesh', icon: Home },
+    { id: 'home', label: 'Mesh', icon: MeshIcon },
     { id: 'groups', label: 'Groups', icon: GroupsIcon },
     { id: 'chat', label: 'Chats', icon: MessageCircle },
     { id: 'profile', label: 'Profile', icon: User },
   ];
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-border">
-      <div className="max-w-md mx-auto flex items-center justify-around px-2 py-3 safe-area-inset-bottom">
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-white/80 backdrop-blur-2xl"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
+    >
+      <div className="mx-auto flex h-16 max-w-md items-center justify-around px-3">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => onTabChange(tab.id)}
-              className="flex items-center justify-center px-4 py-2"
+              aria-label={tab.label}
+              aria-current={isActive ? 'page' : undefined}
+              className="group flex flex-1 items-center justify-center outline-none touch-manipulation"
             >
-              <Icon
-                className={`w-6 h-6 ${
-                  isActive ? 'text-primary' : 'text-muted-foreground'
+              <span
+                className={`flex h-11 w-14 items-center justify-center rounded-2xl transition-all duration-200 ease-out ${
+                  isActive ? 'bg-primary/10' : 'group-active:bg-black/[0.04]'
                 }`}
-              />
+              >
+                <Icon
+                  className={`h-[26px] w-[26px] transition-all duration-200 ease-out ${
+                    isActive ? 'text-primary scale-105' : 'text-muted-foreground'
+                  }`}
+                />
+              </span>
             </button>
           );
         })}
       </div>
-    </div>
+    </nav>
   );
 }
